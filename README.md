@@ -79,3 +79,4 @@ The project is configured for Vercel (`vercel.json`). For other platforms, ensur
 - Market figures and salaries are labelled indicative, not guarantees.
 - Career matching is stream-aware — Commerce and Arts students see relevant careers, not just tech roles.
 # career_guide
+# career_guide
