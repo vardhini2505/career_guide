@@ -1,0 +1,10 @@
+project_id = "wfkxrisbmcffqoldtcqy"
+
+[functions.mock-interview]
+verify_jwt = false
+
+[functions.resume-analyze]
+verify_jwt = false
+
+[functions.skill-gap-tips]
+verify_jwt = false
