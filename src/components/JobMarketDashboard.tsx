@@ -3,13 +3,13 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 
 import { TrendingUp, MapPin, IndianRupee } from "lucide-react";
 
 const demandData = [
-  { name: "AI/ML", value: 92, color: "hsl(174, 72%, 50%)" },
-  { name: "Cloud", value: 88, color: "hsl(265, 70%, 60%)" },
-  { name: "Cyber", value: 85, color: "hsl(38, 92%, 55%)" },
-  { name: "Data Sci", value: 82, color: "hsl(160, 72%, 45%)" },
-  { name: "Full Stack", value: 78, color: "hsl(174, 72%, 50%)" },
-  { name: "DevOps", value: 75, color: "hsl(265, 70%, 60%)" },
-  { name: "UX/UI", value: 68, color: "hsl(38, 92%, 55%)" },
+  { name: "AI/ML", value: 92, color: "#1B5E3F" },
+  { name: "Cloud", value: 88, color: "#C5A059" },
+  { name: "Cyber", value: 85, color: "#1B5E3F" },
+  { name: "Data Sci", value: 82, color: "#C5A059" },
+  { name: "Full Stack", value: 78, color: "#1B5E3F" },
+  { name: "DevOps", value: 75, color: "#C5A059" },
+  { name: "UX/UI", value: 68, color: "#1B5E3F" },
 ];
 
 const cityData = [
@@ -45,21 +45,21 @@ const JobMarketDashboard = () => {
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            className="glass-strong rounded-xl p-6"
+            className="bg-champagne border-champagne rounded-xl p-6"
           >
             <h3 className="font-semibold mb-1 flex items-center gap-2">
-              <IndianRupee className="w-4 h-4 text-primary" />
+              <IndianRupee className="w-4 h-4 text-emerald" />
               Skill Demand Index 2026
             </h3>
             <p className="text-xs text-muted-foreground mb-6 font-mono">Relative demand score out of 100</p>
 
             <ResponsiveContainer width="100%" height={280}>
               <BarChart data={demandData} layout="vertical" margin={{ left: 10 }}>
-                <XAxis type="number" domain={[0, 100]} tick={{ fill: "hsl(215,20%,55%)", fontSize: 11 }} axisLine={false} tickLine={false} />
-                <YAxis type="category" dataKey="name" tick={{ fill: "hsl(210,40%,96%)", fontSize: 12 }} axisLine={false} tickLine={false} width={70} />
+                <XAxis type="number" domain={[0, 100]} tick={{ fill: "#0F3826", fontSize: 11 }} axisLine={false} tickLine={false} />
+                <YAxis type="category" dataKey="name" tick={{ fill: "#0F3826", fontSize: 12 }} axisLine={false} tickLine={false} width={70} />
                 <Tooltip
-                  contentStyle={{ background: "hsl(222,47%,9%)", border: "1px solid hsl(222,30%,20%)", borderRadius: 8, color: "hsl(210,40%,96%)" }}
-                  cursor={{ fill: "hsl(222,30%,14%)" }}
+                  contentStyle={{ background: "#FAF6EE", border: "1px solid #E8DEC8", borderRadius: 8, color: "#0F3826" }}
+                  cursor={{ fill: "#1B5E3F" }}
                 />
                 <Bar dataKey="value" radius={[0, 6, 6, 0]} barSize={20}>
                   {demandData.map((entry, i) => (
@@ -76,10 +76,10 @@ const JobMarketDashboard = () => {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ delay: 0.1 }}
-            className="glass-strong rounded-xl p-6"
+            className="bg-champagne border-champagne rounded-xl p-6"
           >
             <h3 className="font-semibold mb-1 flex items-center gap-2">
-              <MapPin className="w-4 h-4 text-accent" />
+              <MapPin className="w-4 h-4 text-emerald" />
               Top Cities for Tech Careers
             </h3>
             <p className="text-xs text-muted-foreground mb-6 font-mono">Indicative openings by city</p>
@@ -92,23 +92,23 @@ const JobMarketDashboard = () => {
                   whileInView={{ opacity: 1, x: 0 }}
                   viewport={{ once: true }}
                   transition={{ delay: 0.2 + i * 0.08 }}
-                  className="flex items-center justify-between p-4 rounded-lg bg-secondary/30 hover:bg-secondary/50 transition-colors"
+                  className="flex items-center justify-between p-4 rounded-lg bg-champagne hover:bg-emerald/5 transition-colors"
                 >
                   <div className="flex items-center gap-3">
-                    <MapPin className="w-4 h-4 text-primary" />
+                    <MapPin className="w-4 h-4 text-emerald" />
                     <div>
                       <p className="font-semibold text-sm">{city.city}</p>
                       <p className="text-xs text-muted-foreground">{city.topSkill}</p>
                     </div>
                   </div>
-                  <span className="font-mono text-sm font-bold text-primary">{city.openings}</span>
+                  <span className="font-mono text-sm font-bold text-emerald">{city.openings}</span>
                 </motion.div>
               ))}
             </div>
           </motion.div>
         </div>
 
-        <p className="mt-6 text-center text-xs leading-relaxed text-muted-foreground">
+        <p className="mt-6 text-center text-xs leading-relaxed text-deep">
           Figures are an illustrative 2026 snapshot for exploration, not live job listings or salary guarantees.
           Ask your teachers and career counsellors for local, up-to-date information.
         </p>

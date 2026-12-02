@@ -108,8 +108,8 @@ const ResumeDoctor = () => {
 
   const getScoreColor = (score: number) => {
     if (score >= 80) return "text-emerald";
-    if (score >= 60) return "text-amber";
-    return "text-destructive";
+    if (score >= 60) return "text-gold";
+    return "text-deep";
   };
 
   return (
@@ -122,7 +122,7 @@ const ResumeDoctor = () => {
           className="text-center mb-12"
         >
           <h2 className="text-3xl md:text-4xl font-bold mb-3">
-            <FileText className="inline w-8 h-8 text-primary mr-2" />
+            <FileText className="inline w-8 h-8 text-emerald mr-2" />
             AI Profile Doctor
           </h2>
           <p className="text-muted-foreground">
@@ -134,12 +134,12 @@ const ResumeDoctor = () => {
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="glass-strong rounded-xl p-8"
+            className="bg-champagne border-champagne rounded-xl p-8"
           >
             {/* Target career selection */}
             <div className="mb-6">
               <label className="text-sm font-semibold mb-3 block">
-                <Target className="inline w-4 h-4 mr-1 text-primary" />
+                <Target className="inline w-4 h-4 mr-1 text-emerald" />
                 Dream Career to Aim For
               </label>
               <div className="flex flex-wrap gap-2">
@@ -149,8 +149,8 @@ const ResumeDoctor = () => {
                     onClick={() => setTargetCareer(c)}
                     className={`px-3 py-1.5 rounded-full text-xs font-mono transition-all ${
                       targetCareer === c
-                        ? "bg-primary/20 text-primary border border-primary/40"
-                        : "bg-secondary/40 text-muted-foreground border border-border hover:border-primary/30"
+                        ? "bg-emerald/20 text-emerald border border-emerald/30"
+                        : "bg-champagne text-deep border-champagne hover:border-emerald/30"
                     }`}
                   >
                     {c}
@@ -163,7 +163,7 @@ const ResumeDoctor = () => {
             <div className="mb-6">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
                 <label className="text-sm font-semibold">
-                  <Upload className="inline w-4 h-4 mr-1 text-primary" />
+                  <Upload className="inline w-4 h-4 mr-1 text-emerald" />
                   Your Profile
                 </label>
                 <div>
@@ -181,7 +181,7 @@ const ResumeDoctor = () => {
                     type="button"
                     variant="outline"
                     size="sm"
-                    className="border-primary/30 text-primary hover:bg-primary/10"
+                    className="border-emerald/30 text-emerald hover:bg-emerald/10"
                     onClick={() => fileInputRef.current?.click()}
                   >
                     <Upload className="w-4 h-4 mr-2" />
@@ -197,7 +197,7 @@ const ResumeDoctor = () => {
                   if (fileName) setFileName(null);
                 }}
                 rows={10}
-                className="bg-secondary/30 border-border focus:border-primary resize-none font-mono text-sm"
+                className="bg-champagne/30 border-champagne focus:border-emerald resize-none font-mono text-sm"
               />
               <p className="text-xs text-muted-foreground mt-2">
                 {fileName
@@ -209,7 +209,7 @@ const ResumeDoctor = () => {
             <Button
               onClick={handleAnalyze}
               disabled={loading || resumeText.trim().length < 20}
-              className="w-full bg-gradient-primary text-primary-foreground font-semibold py-6"
+              className="w-full bg-gradient-emerald-to-gold text-ivory font-semibold py-6"
             >
               {loading ? (
                 <>
@@ -231,7 +231,7 @@ const ResumeDoctor = () => {
             className="space-y-6"
           >
             {/* Overall score */}
-            <div className="glass-strong rounded-xl p-8 text-center border border-primary/20 shadow-glow-cyan">
+            <div className="bg-champagne border-champagne rounded-xl p-8 text-center">
               <div className={`text-6xl font-bold font-mono mb-2 ${getScoreColor(analysis.overall_score)}`}>
                 {analysis.overall_score}
                 <span className="text-2xl text-muted-foreground">/100</span>
@@ -242,7 +242,7 @@ const ResumeDoctor = () => {
 
             <div className="grid lg:grid-cols-2 gap-6">
               {/* Skills found */}
-              <div className="glass-strong rounded-xl p-6">
+              <div className="bg-champagne border-champagne rounded-xl p-6">
                 <h3 className="font-semibold mb-4 flex items-center gap-2">
                   <CheckCircle className="w-4 h-4 text-emerald" />
                   Skills Detected ({analysis.skills_found.length})
@@ -260,7 +260,7 @@ const ResumeDoctor = () => {
               </div>
 
               {/* Missing skills */}
-              <div className="glass-strong rounded-xl p-6">
+              <div className="bg-champagne border-champagne rounded-xl p-6">
                 <h3 className="font-semibold mb-4 flex items-center gap-2">
                   <XCircle className="w-4 h-4 text-destructive" />
                   Missing Skills for {targetCareer}
@@ -280,7 +280,7 @@ const ResumeDoctor = () => {
 
             {/* Skill scores */}
             {analysis.skill_scores.length > 0 && (
-              <div className="glass-strong rounded-xl p-6">
+              <div className="bg-champagne border-champagne rounded-xl p-6">
                 <h3 className="font-semibold mb-4">Skill Category Scores</h3>
                 <div className="space-y-3">
                   {analysis.skill_scores.map((s) => (
@@ -289,12 +289,12 @@ const ResumeDoctor = () => {
                         <span className="text-muted-foreground">{s.name}</span>
                         <span className={`font-mono font-bold ${getScoreColor(s.score)}`}>{s.score}%</span>
                       </div>
-                      <div className="h-2 rounded-full bg-secondary overflow-hidden">
+                      <div className="h-2 rounded-full bg-champagne overflow-hidden">
                         <motion.div
                           initial={{ width: 0 }}
                           animate={{ width: `${s.score}%` }}
                           transition={{ duration: 0.8, delay: 0.2 }}
-                          className="h-full rounded-full bg-gradient-primary"
+                          className="h-full rounded-full bg-gradient-emerald-to-gold"
                         />
                       </div>
                     </div>
@@ -305,17 +305,17 @@ const ResumeDoctor = () => {
 
             {/* Improvements */}
             {analysis.improvements.length > 0 && (
-              <div className="glass-strong rounded-xl p-6">
+              <div className="bg-champagne border-champagne rounded-xl p-6">
                 <h3 className="font-semibold mb-4">Suggested Improvements</h3>
                 <div className="space-y-4">
                   {analysis.improvements.map((imp, i) => (
-                    <div key={i} className="rounded-lg bg-secondary/30 p-4">
+                    <div key={i} className="rounded-lg bg-champagne/30 p-4">
                       <div className="flex items-start gap-3 mb-3">
                         <XCircle className="w-4 h-4 text-destructive mt-0.5 flex-shrink-0" />
-                        <p className="text-sm text-muted-foreground line-through">{imp.before}</p>
+                        <p className="text-sm text-deep line-through">{imp.before}</p>
                       </div>
                       <div className="flex items-center justify-center my-2">
-                        <ArrowRight className="w-4 h-4 text-primary" />
+                        <ArrowRight className="w-4 h-4 text-emerald" />
                       </div>
                       <div className="flex items-start gap-3">
                         <CheckCircle className="w-4 h-4 text-emerald mt-0.5 flex-shrink-0" />
@@ -328,14 +328,14 @@ const ResumeDoctor = () => {
             )}
 
             {/* Career fit */}
-            <div className="glass-strong rounded-xl p-6">
+            <div className="bg-champagne border-champagne rounded-xl p-6">
               <h3 className="font-semibold mb-2">Career Fit for Your Profile</h3>
               <p className="text-sm text-muted-foreground">{analysis.career_fit}</p>
             </div>
 
             {/* Reset */}
             <div className="text-center">
-              <Button onClick={handleReset} variant="outline" className="border-primary/30 text-primary hover:bg-primary/10">
+              <Button onClick={handleReset} variant="outline" className="border-emerald/30 text-emerald hover:bg-emerald/10">
                 <RotateCcw className="w-4 h-4 mr-2" />
                 Check Another Profile
               </Button>
