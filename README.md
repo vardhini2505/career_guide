@@ -78,3 +78,4 @@ The project is configured for Vercel (`vercel.json`). For other platforms, ensur
 - The guidance journey always starts at Class 10: stream test → degree options → skills & interests check → career roadmap.
 - Market figures and salaries are labelled indicative, not guarantees.
 - Career matching is stream-aware — Commerce and Arts students see relevant careers, not just tech roles.
+# career_guide
