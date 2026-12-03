@@ -33,7 +33,8 @@ const DegreeDetail = () => {
   const location = useLocation();
   const degree = getDegreeBySlug(degreeSlug);
   const routeState = isDegreeRouteState(location.state) ? location.state : null;
-  const stream = routeState?.stream === degree?.stream ? routeState.stream : degree?.stream;
+  const stream =
+    degree && routeState?.stream === degree.stream ? routeState.stream : degree?.stream;
 
   if (!degree || !stream) {
     return (
