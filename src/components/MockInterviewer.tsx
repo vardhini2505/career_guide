@@ -1,13 +1,11 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Mic, Send, Loader2, RotateCcw, MessageSquare, User, Bot } from "lucide-react";
+import { Mic, Send, RotateCcw, MessageSquare, User, Bot } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { supabase } from "@/integrations/supabase/client";
-import { parseInterviewResponse, readFunctionError } from "@/lib/aiSchemas";
+import { getInterviewTurn } from "@/lib/offlineCareerGuidance";
 import { CAREER_NAMES } from "@/lib/careers";
 import ReactMarkdown from "react-markdown";
-import { toast } from "@/hooks/use-toast";
 
 const CAREER_OPTIONS = CAREER_NAMES;
 
@@ -23,49 +21,16 @@ const MockInterviewer = () => {
   const [qaHistory, setQaHistory] = useState<QA[]>([]);
   const [currentResponse, setCurrentResponse] = useState("");
   const [userAnswer, setUserAnswer] = useState("");
-  const [loading, setLoading] = useState(false);
   const [finished, setFinished] = useState(false);
 
-  const callInterview = async (qNum: number, history: QA[], interviewCareer = career) => {
-    setLoading(true);
-    try {
-      const { data, error } = await supabase.functions.invoke("mock-interview", {
-        body: { career: interviewCareer, question_number: qNum, previous_qa: history },
-      });
+  const callInterview = (qNum: number, history: QA[], interviewCareer = career) => {
+    const content = getInterviewTurn(interviewCareer, qNum, history);
+    setCurrentResponse(content);
 
-      if (error) throw error;
-
-      const functionError = readFunctionError(data);
-      if (functionError) {
-        toast({ variant: "destructive", title: "Error", description: functionError });
-        return;
-      }
-
-      const content = parseInterviewResponse(data);
-      if (!content) {
-        toast({
-          variant: "destructive",
-          title: "Unexpected response",
-          description: "The interview coach sent an unreadable reply. Please try again.",
-        });
-        return;
-      }
-
-      setCurrentResponse(content);
-
-      if (qNum > 5) {
-        setFinished(true);
-      } else {
-        setQaHistory((prev) => [...prev, { question: content }]);
-      }
-    } catch (e) {
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: e instanceof Error && e.message ? e.message : "Failed to connect",
-      });
-    } finally {
-      setLoading(false);
+    if (qNum > 5) {
+      setFinished(true);
+    } else {
+      setQaHistory((previous) => [...previous, { question: content }]);
     }
   };
 
@@ -120,7 +85,7 @@ const MockInterviewer = () => {
             Practice Interview
           </h2>
           <p className="text-muted-foreground">
-            Build confidence for school, college and scholarship interviews — with friendly AI feedback.
+            Practise with role-specific questions and a simple offline answer checklist. Nothing is sent to a server.
           </p>
         </motion.div>
 
@@ -176,15 +141,7 @@ const MockInterviewer = () => {
 
               {/* Chat area */}
               <div className="bg-champagne border-champagne rounded-xl p-6 min-h-[300px]">
-                {loading ? (
-                  <div className="flex flex-col items-center justify-center py-16 gap-3">
-                    <Loader2 className="w-8 h-8 text-emerald animate-spin" />
-                    <p className="text-sm text-muted-foreground">
-                      {questionNum === 1 ? "Preparing your practice questions..." : finished ? "Preparing your feedback..." : "Reading your answer..."}
-                    </p>
-                  </div>
-                ) : (
-                  <div className="space-y-6">
+                <div className="space-y-6">
                     {previousQa.length > 0 && (
                       <details className="rounded-lg border border-champagne bg-champagne/20 p-3">
                         <summary className="cursor-pointer text-xs font-mono text-muted-foreground">
@@ -212,7 +169,7 @@ const MockInterviewer = () => {
                       </details>
                     )}
 
-                    {/* AI Response */}
+                    {/* Offline practice response */}
                     <div className="flex gap-3">
                       <div className="w-8 h-8 rounded-full bg-emerald/20 flex items-center justify-center flex-shrink-0 mt-1">
                         <Bot className="w-4 h-4 text-emerald" />
@@ -266,8 +223,7 @@ const MockInterviewer = () => {
                         </Button>
                       </div>
                     )}
-                  </div>
-                )}
+                </div>
               </div>
             </motion.div>
           )}

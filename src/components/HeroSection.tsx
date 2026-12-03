@@ -41,7 +41,7 @@ const HeroSection = ({ onStartAssessment }: HeroSectionProps) => {
         >
           <span className="text-deep">Your Future,</span>
           <br />
-          <span className="text-gradient-primary">Guided by AI</span>
+          <span className="text-gradient-primary">Explore Your Future</span>
         </motion.h1>
 
         <motion.p

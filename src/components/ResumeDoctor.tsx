@@ -1,10 +1,10 @@
 import { useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { FileText, Upload, Loader2, CheckCircle, XCircle, ArrowRight, RotateCcw, Target } from "lucide-react";
+import { FileText, Upload, CheckCircle, XCircle, ArrowRight, RotateCcw, Target } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { supabase } from "@/integrations/supabase/client";
-import { parseResumeAnalysis, readFunctionError, type ResumeAnalysis } from "@/lib/aiSchemas";
+import type { ResumeAnalysis } from "@/lib/aiSchemas";
+import { analyseOfflineProfile } from "@/lib/offlineCareerGuidance";
 import { CAREER_NAMES } from "@/lib/careers";
 import { toast } from "@/hooks/use-toast";
 
@@ -17,51 +17,15 @@ const ResumeDoctor = () => {
   const [fileName, setFileName] = useState<string | null>(null);
   const [targetCareer, setTargetCareer] = useState("AI / ML Engineer");
   const [analysis, setAnalysis] = useState<ResumeAnalysis | null>(null);
-  const [loading, setLoading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const handleAnalyze = async () => {
+  const handleAnalyze = () => {
     if (resumeText.trim().length < 20) {
       toast({ variant: "destructive", title: "Too short", description: "Please add at least a few lines about yourself." });
       return;
     }
 
-    setLoading(true);
-    setAnalysis(null);
-
-    try {
-      const { data, error } = await supabase.functions.invoke("resume-analyze", {
-        body: { resume_text: resumeText, target_career: targetCareer },
-      });
-
-      if (error) throw error;
-
-      const functionError = readFunctionError(data);
-      if (functionError) {
-        toast({ variant: "destructive", title: "Error", description: functionError });
-        return;
-      }
-
-      const parsed = parseResumeAnalysis(data?.analysis);
-      if (!parsed) {
-        toast({
-          variant: "destructive",
-          title: "Unexpected response",
-          description: "The analysis came back in an unreadable format. Please try again.",
-        });
-        return;
-      }
-
-      setAnalysis(parsed);
-    } catch (e) {
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: e instanceof Error && e.message ? e.message : "Failed to check profile",
-      });
-    } finally {
-      setLoading(false);
-    }
+    setAnalysis(analyseOfflineProfile(resumeText, targetCareer));
   };
 
   const handleFile = async (file: File | undefined) => {
@@ -123,10 +87,10 @@ const ResumeDoctor = () => {
         >
           <h2 className="text-3xl md:text-4xl font-bold mb-3">
             <FileText className="inline w-8 h-8 text-emerald mr-2" />
-            AI Profile Doctor
+            Offline Profile Guide
           </h2>
           <p className="text-muted-foreground">
-            Paste your school achievements, projects, activities and skills — AI shows your strengths and what to build next.
+            Use a local keyword checklist to find skills to explore for your chosen career. Your profile stays in this browser.
           </p>
         </motion.div>
 
@@ -208,20 +172,13 @@ const ResumeDoctor = () => {
 
             <Button
               onClick={handleAnalyze}
-              disabled={loading || resumeText.trim().length < 20}
+              disabled={resumeText.trim().length < 20}
               className="w-full bg-gradient-emerald-to-gold text-ivory font-semibold py-6"
             >
-              {loading ? (
-                <>
-                  <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-                  Reading your profile...
-                </>
-              ) : (
-                <>
-                  <FileText className="w-5 h-5 mr-2" />
-                  Check My Profile
-                </>
-              )}
+              <>
+                <FileText className="w-5 h-5 mr-2" />
+                Check Profile Offline
+              </>
             </Button>
           </motion.div>
         ) : (
@@ -236,7 +193,7 @@ const ResumeDoctor = () => {
                 {analysis.overall_score}
                 <span className="text-2xl text-muted-foreground">/100</span>
               </div>
-              <p className="text-muted-foreground text-sm mb-4">Profile Score for {targetCareer}</p>
+              <p className="text-muted-foreground text-sm mb-4">Indicative keyword coverage for {targetCareer}</p>
               <p className="text-sm max-w-lg mx-auto">{analysis.summary}</p>
             </div>
 
@@ -281,7 +238,7 @@ const ResumeDoctor = () => {
             {/* Skill scores */}
             {analysis.skill_scores.length > 0 && (
               <div className="bg-champagne border-champagne rounded-xl p-6">
-                <h3 className="font-semibold mb-4">Skill Category Scores</h3>
+                <h3 className="font-semibold mb-4">Offline checklist detail</h3>
                 <div className="space-y-3">
                   {analysis.skill_scores.map((s) => (
                     <div key={s.name}>
@@ -329,7 +286,7 @@ const ResumeDoctor = () => {
 
             {/* Career fit */}
             <div className="bg-champagne border-champagne rounded-xl p-6">
-              <h3 className="font-semibold mb-2">Career Fit for Your Profile</h3>
+              <h3 className="font-semibold mb-2">How to use this checklist</h3>
               <p className="text-sm text-muted-foreground">{analysis.career_fit}</p>
             </div>
 

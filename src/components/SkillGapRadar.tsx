@@ -1,63 +1,35 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Radar, Loader2, Target } from "lucide-react";
+import { Radar, Target } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { supabase } from "@/integrations/supabase/client";
-import { parseSkillGapTips, readFunctionError } from "@/lib/aiSchemas";
 import { CAREER_NAMES } from "@/lib/careers";
-import { toast } from "@/hooks/use-toast";
+import { CAREER_SKILL_REQUIREMENTS, getOfflineSkillTips } from "@/lib/offlineCareerGuidance";
 
 const CAREERS = CAREER_NAMES;
 
-// Industry requirements per career (out of 100)
-const INDUSTRY_REQUIREMENTS: Record<string, Record<string, number>> = {
-  "AI / ML Engineer": { "Python": 95, "Linear Algebra": 90, "Deep Learning": 88, "Statistics": 85, "Data Structures": 80, "MLOps": 75, "Research": 70, "Communication": 60 },
-  "Data Scientist": { "Python": 90, "Statistics": 95, "SQL": 88, "Visualization": 85, "ML Basics": 80, "Business Sense": 75, "Communication": 70, "Domain Knowledge": 65 },
-  "Full-Stack Developer": { "JavaScript": 95, "React/Vue": 90, "Node.js": 85, "Databases": 85, "APIs": 88, "Git": 80, "CSS/Design": 75, "DevOps": 65 },
-  "Cloud Engineer": { "AWS/Azure/GCP": 95, "Networking": 90, "Linux": 88, "Containers": 85, "IaC": 82, "Security": 80, "Scripting": 75, "Monitoring": 70 },
-  "Cybersecurity Analyst": { "Networking": 95, "Linux": 90, "Security Tools": 88, "Scripting": 82, "Incident Response": 85, "Compliance": 78, "Forensics": 72, "Communication": 65 },
-  "Product Manager": { "Strategy": 95, "Communication": 92, "Analytics": 85, "UX Sense": 80, "Technical Literacy": 75, "Leadership": 88, "Market Research": 82, "Agile": 78 },
-  "UX/UI Designer": { "Figma/Sketch": 95, "User Research": 90, "Prototyping": 88, "Visual Design": 92, "Interaction Design": 85, "CSS/HTML": 72, "Accessibility": 78, "Communication": 70 },
-  "Doctor (MBBS)": { "Biology": 95, "Chemistry": 90, "Communication": 85, "Problem Solving": 88, "Empathy": 90, "Research": 75 },
-  "Pharmacist / Biotech Researcher": { "Biology": 92, "Chemistry": 90, "Lab Techniques": 88, "Data Analysis": 80, "Attention to Detail": 85, "Communication": 72 },
-  "Biomedical Engineer": { "Physics": 90, "Maths": 88, "Programming": 82, "Electronics": 85, "Biology": 78, "Problem Solving": 88 },
-  "Chartered Accountant": { "Accounting": 95, "Taxation": 88, "Audit": 85, "Excel": 90, "Attention to Detail": 92, "Communication": 75 },
-  "Financial Analyst": { "Excel/Modelling": 92, "Statistics": 88, "Accounting": 85, "Markets": 82, "Communication": 78, "Research": 80 },
-  "Business Manager / Entrepreneur": { "Leadership": 90, "Communication": 88, "Marketing": 82, "Finance": 80, "Problem Solving": 85, "Creativity": 78 },
-  "Lawyer": { "Legal Reasoning": 92, "Writing": 90, "Speaking": 88, "Research": 85, "Attention to Detail": 86, "Ethics": 80 },
-  "Journalist / Content Creator": { "Writing": 92, "Communication": 90, "Research": 85, "Creativity": 88, "Digital Tools": 80, "Fact-checking": 84 },
-  "Psychologist / Counsellor": { "Listening": 92, "Communication": 90, "Empathy": 90, "Research Methods": 80, "Ethics": 85, "Patience": 88 },
-  "Civil Services (IAS/IPS)": { "General Knowledge": 90, "Writing": 88, "Communication": 85, "Leadership": 86, "Problem Solving": 84, "Current Affairs": 90 },
-};
-
-interface SkillGap {
-  skill: string;
-  yours: number;
-  required: number;
-  gap: number;
-}
+const CAREER_TARGETS = CAREER_SKILL_REQUIREMENTS;
+type SkillGap = { skill: string; yours: number; required: number; gap: number };
 
 const SkillGapRadar = () => {
   const [career, setCareer] = useState("");
   const [selfRatings, setSelfRatings] = useState<Record<string, number>>({});
   const [step, setStep] = useState<"select" | "rate" | "result">("select");
   const [gaps, setGaps] = useState<SkillGap[]>([]);
-  const [loading, setLoading] = useState(false);
   const [aiTips, setAiTips] = useState("");
 
-  const skills = career ? Object.keys(INDUSTRY_REQUIREMENTS[career] || {}) : [];
+  const skills = career ? Object.keys(CAREER_TARGETS[career] || {}) : [];
 
   const handleSelectCareer = (c: string) => {
     setCareer(c);
-    const reqs = INDUSTRY_REQUIREMENTS[c] || {};
+    const reqs = CAREER_TARGETS[c] || {};
     const initial: Record<string, number> = {};
     Object.keys(reqs).forEach((s) => (initial[s] = 50));
     setSelfRatings(initial);
     setStep("rate");
   };
 
-  const handleAnalyze = async () => {
-    const reqs = INDUSTRY_REQUIREMENTS[career];
+  const handleAnalyze = () => {
+    const reqs = CAREER_TARGETS[career];
     const computed: SkillGap[] = Object.entries(reqs).map(([skill, required]) => ({
       skill,
       yours: selfRatings[skill] || 0,
@@ -66,46 +38,8 @@ const SkillGapRadar = () => {
     }));
     computed.sort((a, b) => b.gap - a.gap);
     setGaps(computed);
+    setAiTips(getOfflineSkillTips(career, computed));
     setStep("result");
-
-    // Get AI tips from dedicated endpoint
-    setLoading(true);
-    try {
-      const gapsPayload = computed
-        .filter((g) => g.gap > 0)
-        .map((g) => ({ skill: g.skill, yours: g.yours, required: g.required, gap: g.gap }));
-
-      if (gapsPayload.length === 0) {
-        setAiTips(
-          "You rated yourself at or above the target for every skill in this career. Try another career, or revisit your ratings to find the next skill to grow.",
-        );
-        return;
-      }
-
-      const { data, error } = await supabase.functions.invoke("skill-gap-tips", {
-        body: { career, gaps: gapsPayload },
-      });
-
-      if (error) throw error;
-
-      const functionError = readFunctionError(data);
-      if (functionError) {
-        toast({ variant: "destructive", title: "Tips unavailable", description: functionError });
-        return;
-      }
-
-      const tips = parseSkillGapTips(data);
-      if (tips) setAiTips(tips);
-    } catch (e) {
-      toast({
-        variant: "destructive",
-        title: "Tips unavailable",
-        description:
-          e instanceof Error && e.message ? e.message : "You can still use the gap breakdown above.",
-      });
-    } finally {
-      setLoading(false);
-    }
   };
 
   const handleReset = () => {
@@ -177,7 +111,7 @@ const SkillGapRadar = () => {
             Skill Gap Explorer
           </h2>
           <p className="text-muted-foreground">
-            Pick a dream career and see the skills to start building — even while you're still in school.
+            Pick a career and get static, offline skill targets and school-level project ideas.
           </p>
         </motion.div>
 
@@ -238,7 +172,7 @@ const SkillGapRadar = () => {
             <div className="bg-champagne border-champagne rounded-xl p-8">
               <div className="flex justify-center gap-6 mb-4 text-xs">
                 <span className="flex items-center gap-2"><span className="w-3 h-3 rounded-full bg-emerald inline-block" /> Your Skills</span>
-                <span className="flex items-center gap-2"><span className="w-3 h-3 rounded-full bg-gold inline-block border border-dashed border-gold" /> Industry Required</span>
+                <span className="flex items-center gap-2"><span className="w-3 h-3 rounded-full bg-gold inline-block border border-dashed border-gold" /> Indicative target</span>
               </div>
               {renderRadar()}
             </div>
@@ -262,18 +196,10 @@ const SkillGapRadar = () => {
               </div>
             </div>
 
-            {/* AI Tips */}
+            {/* Offline next steps */}
             <div className="bg-champagne border-champagne rounded-xl p-6">
-              <h3 className="font-semibold mb-3">What to Learn Next</h3>
-              {loading ? (
-                <div className="flex items-center gap-2 text-sm text-muted-foreground py-4">
-                  <Loader2 className="w-4 h-4 animate-spin" /> Generating personalized tips...
-                </div>
-              ) : aiTips ? (
-                <div className="text-sm text-muted-foreground whitespace-pre-wrap">{aiTips}</div>
-              ) : (
-                <p className="text-sm text-muted-foreground">Tips are unavailable right now. You can still use the gap breakdown above.</p>
-              )}
+              <h3 className="font-semibold mb-3">Offline ideas for what to learn next</h3>
+              <div className="text-sm text-muted-foreground whitespace-pre-wrap">{aiTips}</div>
             </div>
 
             <div className="text-center">
