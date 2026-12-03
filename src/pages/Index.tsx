@@ -1,5 +1,5 @@
 import { useState, useRef, lazy, Suspense, useEffect, useMemo } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { RotateCcw } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import HeroSection from "@/components/HeroSection";
@@ -12,11 +12,7 @@ import CareerResults from "@/components/CareerResults";
 import LearningRoadmap from "@/components/LearningRoadmap";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import { Button } from "@/components/ui/button";
-import {
-  clearFunnelProgress,
-  loadFunnelProgress,
-  saveFunnelProgress,
-} from "@/lib/funnelProgress";
+import { clearFunnelProgress } from "@/lib/funnelProgress";
 
 // Lazy load below-fold heavy components
 const CareerSimulation = lazy(() => import("@/components/CareerSimulation"));
@@ -33,59 +29,51 @@ const SectionLoader = () => (
 
 const Index = () => {
   const location = useLocation();
+  const navigate = useNavigate();
   const degreeRouteState = useMemo(
     () => isDegreeRouteState(location.state) ? location.state : null,
     [location.state],
   );
 
-  // Route state (coming from a degree page) is authoritative for the stream,
-  // while saved progress lets a refresh resume instead of restarting.
-  const persisted = useMemo(
-    () => loadFunnelProgress(),
-    // Only restore once, on mount.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
-  );
-  // Starting a different degree means a fresh assessment. Re-opening the same
-  // degree with saved scores resumes the previous result.
-  const startsNewAssessment = Boolean(
-    degreeRouteState?.selectedDegree &&
-      (persisted.selectedDegree !== degreeRouteState.selectedDegree || persisted.scores === null),
-  );
-
-  // Stream selection (Class 10)
+  // Stream selection (Class 10) — only preserved across in-app degree page navigation, never across refreshes.
   const [streamResults, setStreamResults] = useState<StreamResult[] | null>(
-    () => degreeRouteState?.streamResults ?? persisted.streamResults ?? null,
+    () => degreeRouteState?.streamResults ?? null,
   );
   const [selectedStream, setSelectedStream] = useState<string | null>(
-    () => degreeRouteState?.stream ?? persisted.stream ?? null,
+    () => degreeRouteState?.stream ?? null,
   );
   const [selectedDegree, setSelectedDegree] = useState<string | null>(
-    () => (degreeRouteState ? degreeRouteState.selectedDegree ?? null : persisted.selectedDegree ?? null),
+    () => degreeRouteState?.selectedDegree ?? null,
   );
 
   // Career assessment (after degree)
-  const [scores, setScores] = useState<SkillScore[] | null>(
-    () => (startsNewAssessment ? null : persisted.scores ?? null),
-  );
-  const [selectedCareer, setSelectedCareer] = useState<string | null>(
-    () => (startsNewAssessment ? null : persisted.selectedCareer ?? null),
-  );
+  const [scores, setScores] = useState<SkillScore[] | null>(null);
+  const [selectedCareer, setSelectedCareer] = useState<string | null>(null);
 
   const streamRef = useRef<HTMLDivElement>(null);
   const assessmentRef = useRef<HTMLDivElement>(null);
+  const shouldScrollToAssessment = useRef(Boolean(degreeRouteState?.selectedDegree));
 
   const scrollToStream = () => {
     streamRef.current?.scrollIntoView({ behavior: "smooth" });
   };
 
+  // Clear any legacy saved progress and strip one-time route state so a browser refresh starts fresh.
   useEffect(() => {
-    if (!degreeRouteState?.selectedDegree) return;
+    clearFunnelProgress();
+    if (location.state != null) {
+      navigate(`${location.pathname}${location.hash}`, { replace: true, state: null });
+    }
+  }, [location.hash, location.pathname, location.state, navigate]);
+
+  useEffect(() => {
+    if (!shouldScrollToAssessment.current) return;
+    shouldScrollToAssessment.current = false;
     const frame = window.requestAnimationFrame(() => {
       assessmentRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [degreeRouteState?.selectedDegree]);
+  }, []);
 
   // Navbar links to /#section from a degree page; retry briefly because the
   // below-fold sections are lazy loaded.
@@ -113,17 +101,6 @@ const Index = () => {
       if (timer) window.clearTimeout(timer);
     };
   }, [location.hash]);
-
-  // Persist the journey so a refresh keeps the student's place.
-  useEffect(() => {
-    saveFunnelProgress({
-      stream: selectedStream,
-      streamResults,
-      selectedDegree,
-      scores,
-      selectedCareer,
-    });
-  }, [selectedStream, streamResults, selectedDegree, scores, selectedCareer]);
 
   const handleStartOver = () => {
     clearFunnelProgress();

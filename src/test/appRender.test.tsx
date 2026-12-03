@@ -7,6 +7,7 @@ import App from "@/App";
 import DegreeDetail from "@/pages/DegreeDetail";
 import NotFound from "@/pages/NotFound";
 import { DEGREE_CATALOG } from "@/data/degrees";
+import { FUNNEL_STORAGE_KEY, saveFunnelProgress } from "@/lib/funnelProgress";
 
 beforeAll(() => {
   if (typeof window.IntersectionObserver === "undefined") {
@@ -94,5 +95,23 @@ describe("App runtime rendering", () => {
     );
 
     expect(screen.getByText(/Degree not found/i)).toBeInTheDocument();
+  });
+
+  it("does not restore old localStorage progress on load or refresh", () => {
+    saveFunnelProgress({
+      stream: "Commerce",
+      streamResults: [
+        { stream: "Commerce", score: 85, emoji: "📊", description: "Accounts, Business, Economics" },
+      ],
+      selectedDegree: "BBA",
+      scores: [{ category: "Leadership", score: 75 }],
+      selectedCareer: "Product Manager",
+    });
+
+    render(<App />);
+
+    expect(window.localStorage.getItem(FUNNEL_STORAGE_KEY)).toBeNull();
+    expect(screen.queryByText(/Degrees to Explore After Class 12/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/Class 10 Stream Finder/i)).toBeInTheDocument();
   });
 });
